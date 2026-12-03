@@ -1,106 +1,111 @@
-import numpy as np 
 
-def sigmoid(z):
-    return 1 / (1 + np.exp(-z))
+import numpy as np
+import matplotlib.pyplot as plt
 
-def forward_propagation(X,W1,b1,W2,b2):
-    Z1 = np.dot(W1, X) + b1
-    A1 = sigmoid(Z1)
-    Z2 = np.dot(W2, A1) + b2
-    A2 = sigmoid(Z2)
-    cache=(X, Z1, A1, Z2, A2)
-    return A2,cache
-
-def backward_propagation(y, cache, W2):
-    X, Z1, A1, Z2, A2 = cache
-    dZ2 = A2 - y
-    dW2 = np.dot(dZ2, A1.T) 
-    db2=dZ2
-
-    dA1 = np.dot(W2.T, dZ2)
-    dZ1 = dA1 * A1 * (1 - A1)
-
-    dW1 = np.dot(dZ1, X.T)
-    db1 = dZ1
-
-    return dW1, db1, dW2, db2
-
+# 1. Dataset: AND gate
 X = np.array([
-    [1],
-    [2],
-    [3]
-])
+    [0, 0, 1, 1],
+    [0, 1, 0, 1]
+], dtype=float)
 
-W1 = np.array([
-    [0.5, 0.2, 0.1],
-    [0.4, 0.3, 0.2]
-])
+Y = np.array([[0, 0, 0, 1]], dtype=float)
 
-b1 = np.array([
-    [0.1],
-    [0.1]
-])
+# 2. Network configuration
+np.random.seed(42)
 
-W2 = np.array([
-    [0.6, 0.5]
-])
+input_size = 2
+hidden_size = 4
+output_size = 1
 
-b2 = np.array([
-    [0.1]
-])
+m = X.shape[1]
+learning_rate = 1.0
+epochs = 10000
 
-y = np.array([
-    [1]
-])
+# 3. Initialize parameters
+W1 = np.random.randn(hidden_size, input_size) * 0.5
+b1 = np.zeros((hidden_size, 1))
 
-A2, cache = forward_propagation(X, W1, b1, W2, b2)
+W2 = np.random.randn(output_size, hidden_size) * 0.5
+b2 = np.zeros((output_size, 1))
 
-print("Prediction:", A2)
 
-dW1, db1, dW2, db2 = backward_propagation(
-    y, cache, W2
-)
+# 4. Activation function
+def sigmoid(z):
+    return 1 / (1 + np.exp(-np.clip(z, -500, 500)))
 
-print("\ndW1:")
-print(dW1)
 
-print("\ndb1:")
-print(db1)
-
-print("\ndW2:")
-print(dW2)
-
-print("\ndb2:")
-print(db2)
-
-def compute_loss(y, y_hat):
-    epsilon = 1e-15
+# 5. Binary cross-entropy
+def compute_loss(y_hat, y):
+    epsilon = 1e-8
     y_hat = np.clip(y_hat, epsilon, 1 - epsilon)
 
-    return -(y * np.log(y_hat) + (1 - y) * np.log(1 - y_hat))
+    loss = -np.mean(
+        y * np.log(y_hat) +
+        (1 - y) * np.log(1 - y_hat)
+    )
 
-epsilon = 1e-5
+    return loss
 
-# Save original value
-original_value = W2[0, 0]
 
-# J(W + epsilon)
-W2[0, 0] = original_value + epsilon
-A2_plus, _ = forward_propagation(X, W1, b1, W2, b2)
-loss_plus = compute_loss(y, A2_plus)
+loss_history = []
 
-# J(W - epsilon)
-W2[0, 0] = original_value - epsilon
-A2_minus, _ = forward_propagation(X, W1, b1, W2, b2)
-loss_minus = compute_loss(y, A2_minus)
 
-# Restore original value
-W2[0, 0] = original_value
+# 6. Training loop
+for epoch in range(epochs):
 
-# Numerical gradient
-numerical_gradient = (
-    loss_plus - loss_minus
-) / (2 * epsilon)
+    # FORWARD PROPAGATION
+    Z1 = W1 @ X + b1
+    A1 = sigmoid(Z1)
 
-print("Numerical gradient:", numerical_gradient)
-print("Analytical gradient:", dW2[0, 0])
+    Z2 = W2 @ A1 + b2
+    A2 = sigmoid(Z2)
+
+    # Calculate loss
+    loss = compute_loss(A2, Y)
+    loss_history.append(loss)
+
+    # BACKPROPAGATION
+
+    # Output layer gradients
+    dZ2 = A2 - Y
+    dW2 = (dZ2 @ A1.T) / m
+    db2 = np.sum(dZ2, axis=1, keepdims=True) / m
+
+    # Hidden layer gradients
+    dA1 = W2.T @ dZ2
+    dZ1 = dA1 * A1 * (1 - A1)
+
+    dW1 = (dZ1 @ X.T) / m
+    db1 = np.sum(dZ1, axis=1, keepdims=True) / m
+
+    # UPDATE PARAMETERS
+    W2 -= learning_rate * dW2
+    b2 -= learning_rate * db2
+
+    W1 -= learning_rate * dW1
+    b1 -= learning_rate * db1
+
+    if epoch % 1000 == 0:
+        print(f"Epoch {epoch}, Loss: {loss:.6f}")
+
+
+# 7. Final predictions
+predictions = (A2 >= 0.5).astype(int)
+
+print("\nPredicted values:")
+print(predictions)
+
+print("\nActual values:")
+print(Y.astype(int))
+
+print("\nFinal accuracy:")
+print(np.mean(predictions == Y))
+
+
+# 8. Plot training loss
+plt.plot(loss_history)
+plt.xlabel("Epoch")
+plt.ylabel("Binary Cross-Entropy Loss")
+plt.title("ANN Training Loss")
+plt.grid()
+plt.show()
