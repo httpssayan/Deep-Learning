@@ -1,0 +1,50 @@
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datasets
+data/
+datasets/
+
+# Model weights and checkpoints
+*.pth
+*.pt
+*.ckpt
+*.onnx
+
+# Training and detection outputs
+runs/
+outputs/
+results/
+checkpoints/
+
+# Test videos
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+
+# Local test images
+test.jpg
+test.png
+
+# Environment variables and secrets
+.env
+.env.*
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
